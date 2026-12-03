@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Match-night selector</title>
+<link rel="stylesheet" href="site.css">
+<style>
+fieldset{border:1px solid #446252;border-radius:10px;margin:1rem 0;padding:1rem}
+label{display:inline-block;margin:.3rem .9rem .3rem 0}
+select,button{font:inherit;padding:.45rem .65rem;border-radius:6px;margin:.25rem 0;color:#10251e;background:#f3f5e9}
+button{cursor:pointer}h3{margin-bottom:.25rem}ol{padding-left:1.4rem}li{margin:.35rem 0}
+</style>
+</head>
+<body><main>
+<nav><a href="index.html">← Captain’s briefing</a></nav>
+<h1>Match-night selector</h1>
+<p>Check who’s available, choose who puts up first, and record the result after each set. The winner puts up first next.</p>
+<div class="grid">
+<fieldset><legend>Our available players</legend><div id="ours"></div></fieldset>
+<fieldset><legend>Their available players</legend><div id="theirs"></div></fieldset>
+</div>
+<label>First to put up <select id="turn"><option value="theirs">They put up</option><option value="ours">We put up</option></select></label>
+<label id="target-label">They put up <select id="target"></select></label>
+<section id="advice" aria-live="polite"></section>
+<p>Recommendations use the scouting rankings. When we put up first, the selector favors players ranked against more available opponents, then favors better ranks. An unranked pairing has limited scouting support. Check lineup eligibility and the actual handicap before committing.</p>
+<p><a href="matchup-rankings.html">Read the matchup rankings</a></p>
+<form id="result"><fieldset><legend>Record a completed set</legend>
+<label>Our player <select id="our-player" required></select></label>
+<label>Their player <select id="their-player" required></select></label>
+<label>Winner <select id="winner" required><option value="">Choose</option><option value="ours">We won</option><option value="theirs">They won</option><option value="draw">Draw</option></select></label>
+<button id="record">Record set</button>
+</fieldset></form>
+<section><h2>Set history</h2><ol id="history"></ol><button type="button" id="undo" disabled>Undo last set</button></section>
+</main>
+<script>
+const rankings = {
+  Todd: ['Randy', 'Rich', 'Irvin'],
+  John: ['Rich', 'Ryan', 'Irvin'],
+  Michelle: ['Rich', 'Randy', 'Michael'],
+  Damon: ['Rich', 'Randy', 'Irvin'],
+  Wendy: ['Keith', 'Ryan', 'Zach'],
+  Rickey: ['Michael', 'Rich', 'Irvin'],
+  Amanda: ['Keith', 'Irvin', 'Rich']
+};
+const notes = {
+  Todd: 'Randy split two previous sets with Todd.',
+  John: 'Rich and Ryan each swept John 4–0.',
+  Michelle: 'Michelle beat Irvin 5–1.',
+  Damon: 'Damon beat Michael and went 4–1–1 this session.',
+  Wendy: 'Keith beat Wendy 4–1.',
+  Rickey: 'Michael beat Rickey 5–2.',
+  Amanda: 'Low confidence. Amanda played only twice this session.'
+};
+const get = id => document.getElementById(id);
+const turn = get('turn'), target = get('target');
+const ourPlayer = get('our-player'), theirPlayer = get('their-player');
+const sets = [];
+function roster(id, names, unchecked) {
+  return names.map(name => {
+    const label = document.createElement('label');
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = name;
+    box.checked = !unchecked.includes(name);
+    box.onchange = render;
+    label.append(box, ' ' + name);
+    get(id).append(label);
+    return box;
+  });
+}
+const ours = roster('ours', ['Rich','Keith','Randy','Irvin','Michael','Ryan','Zach','Danny'], ['Danny']);
+const theirs = roster('theirs', Object.keys(rankings), ['Rickey','Amanda']);
+function available(boxes, side) {
+  const used = sets.map(set => set[side]);
+  boxes.forEach(box => {box.disabled = used.includes(box.value)});
+  return boxes.filter(box => box.checked && !box.disabled).map(box => box.value);
+}
+function options(select, names, preferred = select.value) {
+  select.replaceChildren(...names.map(name => new Option(name, name)));
+  if (names.includes(preferred)) select.value = preferred;
+}
+function add(parent, tag, value) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  parent.append(node);
+  return node;
+}
+function openerList(players, opponents) {
+  return players.map(name => {
+    const ranks = opponents.map(opponent => rankings[opponent].indexOf(name));
+    return {name, covered: ranks.filter(rank => rank >= 0).length,
+      points: ranks.reduce((sum, rank) => sum + (rank < 0 ? 0 : 3 - rank), 0)};
+  }).filter(player => player.covered > 0)
+    .sort((a,b) => b.covered - a.covered || b.points - a.points);
+}
+function render() {
+  const players = available(ours, 'ours'), opponents = available(theirs, 'theirs');
+  const responding = turn.value === 'theirs';
+  get('target-label').hidden = !responding;
+  options(target, opponents);
+  options(ourPlayer, players);
+  options(theirPlayer, opponents, responding ? target.value : theirPlayer.value);
+  const advice = get('advice');
+  advice.replaceChildren();
+  if (!players.length || !opponents.length) {
+    add(advice, 'p', 'Select at least one unused player on each side.');
+  } else if (responding) {
+    add(advice, 'h2', 'Best responses to ' + target.value);
+    add(advice, 'p', notes[target.value]);
+    const picks = rankings[target.value].filter(player => players.includes(player));
+    if (picks.length) {
+      const list = add(advice, 'ol', '');
+      picks.forEach(name => add(list, 'li', name + ' · scouting rank ' + (rankings[target.value].indexOf(name) + 1)));
+    } else {
+      add(advice, 'p', 'All three ranked responses are unavailable. Compare the handicap among the remaining players.');
+    }
+  } else {
+    add(advice, 'h2', 'Suggested openers');
+    const picks = openerList(players, opponents).slice(0, 3);
+    if (picks.length) {
+      const list = add(advice, 'ol', '');
+      picks.forEach(({name, covered}) => {
+        const gaps = opponents.filter(opponent => !rankings[opponent].includes(name));
+        add(list, 'li', name + ' · ranked against ' + covered + ' of ' + opponents.length +
+          (gaps.length ? '. Unranked against ' + gaps.join(', ') + '.' : '.'));
+      });
+    } else add(advice, 'p', 'No remaining players appear in the rankings for the available opponents.');
+  }
+  const history = get('history');
+  history.replaceChildren();
+  sets.forEach(set => add(history, 'li', set.ours + ' vs. ' + set.theirs + ' · ' +
+    (set.winner === 'draw' ? 'Draw' : (set.winner === 'ours' ? set.ours : set.theirs) + ' won')));
+  get('record').disabled = !players.length || !opponents.length;
+  get('undo').disabled = !sets.length;
+}
+turn.onchange = target.onchange = render;
+get('result').onsubmit = event => {
+  event.preventDefault();
+  const winner = get('winner').value;
+  sets.push({ours: ourPlayer.value, theirs: theirPlayer.value, winner, previousTurn: turn.value});
+  if (winner !== 'draw') turn.value = winner;
+  get('winner').value = '';
+  render();
+};
+get('undo').onclick = () => {
+  turn.value = sets.pop().previousTurn;
+  render();
+};
+render();
+</script>
+</body></html>
