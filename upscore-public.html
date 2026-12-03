@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session UPScore</title>
+<style>body{font:16px system-ui;background:#eef3f0;color:#14352b;margin:0}main{max-width:1020px;margin:4vh auto;padding:clamp(14px,4vw,40px);background:white;border-radius:18px}h1{margin:0;font-size:clamp(30px,5vw,52px);letter-spacing:-.05em}p{line-height:1.5}label{display:inline-block;margin:5px 16px 5px 0;font-weight:600}svg{width:100%;height:auto;display:block}circle:focus,circle:hover{stroke:#111;stroke-width:3;r:7}#detail{min-height:1.5em;font-weight:600}a{color:#075840}</style>
+<main><nav><a href="index.html">← Captain’s briefing</a></nav><h1>Session UPScore</h1><p>Combined 8-ball and 10-ball results by session week</p><div id="legend"></div><svg id="chart" viewBox="0 0 850 400" role="group" aria-label="UPScore by session week"></svg><div id="detail" aria-live="polite">Hover, tap, or tab to a point.</div><p>Each point shows the rating after the last recorded team match in that week. Lines connect recorded observations. Play elsewhere may affect ratings between observations.</p></main>
+<script>
+const days=[1,2,3,5,6,7,8,11,12,14].map(n=>'Wk '+n);
+const offsets=[0,7,14,28,35,42,49,70,77,91];
+const players=[
+['Keith','#146854',[null,null,null,370,382,380,392,406,406,417]],
+['Randy','#a83427',[null,null,541,537,null,539,539,540,550,536]],
+['Irvin','#2856a8',[null,null,null,457,469,479,471,481,null,466]],
+['Rich','#753ba0',[442,454,null,null,null,null,462,null,458,447]],
+['Danny','#936000',[null,443,451,446,443,null,438,null,433,null]],
+['Zach','#bd3474',[398,390,null,382,null,374,366,null,367,356]],
+['Michael','#087d98',[null,499,483,489,481,462,474,462,462,null]],
+['Ryan','#555c24',[null,421,428,421,410,400,null,387,387,null]]
+];
+const chart=document.querySelector('#chart'),legend=document.querySelector('#legend'),detail=document.querySelector('#detail');
+const x=i=>62+offsets[i]*8.35,y=v=>350-(v-350)*1.55;
+function svg(tag,attrs,text,parent=chart){
+  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [key,val] of Object.entries(attrs))node.setAttribute(key,val);
+  if(text)node.textContent=text;
+  parent.append(node);return node;
+}
+for(let v=350;v<=550;v+=25){
+  svg('line',{x1:62,x2:822,y1:y(v),y2:y(v),stroke:'#dae5de'});
+  svg('text',{x:52,y:y(v)+5,'text-anchor':'end',fill:'#35584b'},v);
+}
+svg('text',{x:13,y:22,fill:'#35584b'},'UPScore');
+days.forEach((day,i)=>svg('text',{x:x(i),y:378,'text-anchor':'middle',fill:'#35584b'},day));
+players.forEach(([name,color,values])=>{
+  const group=svg('g',{'aria-label':name});
+  const label=document.createElement('label'), box=document.createElement('input');
+  box.type='checkbox';box.checked=true;box.style.accentColor=color;
+  label.style.color=color;label.append(box,' '+name);legend.append(label);
+  box.onchange=()=>{group.style.display=box.checked?'':'none';detail.textContent='Hover, tap, or tab to a point for its UPScore.'};
+  const points=values.flatMap((v,i)=>v==null?[]:[[i,v]]);
+  svg('polyline',{points:points.map(([i,v])=>[x(i),y(v)].join(',')).join(' '),fill:'none',stroke:color,'stroke-width':2.5},null,group);
+  points.forEach(([i,v])=>{
+    const info=name+' · '+days[i]+' · UPScore '+v;
+    const point=svg('circle',{cx:x(i),cy:y(v),r:4.5,fill:color,tabindex:0,'aria-label':info},null,group);
+    point.onmouseenter=point.onfocus=point.onclick=()=>{detail.textContent=info};
+    svg('title',{},info,point);
+  });
+});
+</script></html>
