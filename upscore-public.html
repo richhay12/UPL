@@ -1,19 +1,10 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Session UPScore</title>
-<style>body{font:16px system-ui;background:#eef3f0;color:#14352b;margin:0}main{max-width:1020px;margin:4vh auto;padding:clamp(14px,4vw,40px);background:white;border-radius:18px}h1{margin:0;font-size:clamp(30px,5vw,52px);letter-spacing:-.05em}p{line-height:1.5}label{display:inline-block;margin:5px 16px 5px 0;font-weight:600}svg{width:100%;height:auto;display:block}circle:focus,circle:hover{stroke:#111;stroke-width:3;r:7}#detail{min-height:1.5em;font-weight:600}a{color:#075840}</style>
-<main><nav><a href="index.html">← Captain’s briefing</a></nav><h1>Session UPScore</h1><p>Combined 8-ball and 10-ball results by session week</p><div id="legend"></div><svg id="chart" viewBox="0 0 850 400" role="group" aria-label="UPScore by session week"></svg><div id="detail" aria-live="polite">Hover, tap, or tab to a point.</div><p>Each point shows the rating after the last recorded team match in that week. Lines connect recorded observations. Play elsewhere may affect ratings between observations.</p></main>
+<style>body{font:16px system-ui;background:#10251e;color:#14352b;margin:0}main{max-width:1020px;margin:4vh auto;padding:clamp(14px,4vw,40px);background:white;border-radius:18px}h1{margin:0;font-size:clamp(30px,5vw,52px);letter-spacing:-.05em}p{line-height:1.5}label{display:inline-block;margin:5px 16px 5px 0;font-weight:600}svg{width:100%;height:auto;display:block}circle:focus,circle:hover{stroke:#111;stroke-width:3;r:7}#detail{min-height:1.5em;font-weight:600}a{color:#075840}</style>
+<main><nav><a href="index.html">← Captain’s briefing</a></nav><h1>Session UPScore</h1><p>Latest scorecard rating for each matchday across both formats</p><div id="legend"></div><svg id="chart" viewBox="0 0 850 400" role="group" aria-label="UPScore by session week"></svg><div id="detail" aria-live="polite">Hover, tap, or tab to a point.</div><p>Each point shows the rating after the last recorded team match in that week. Lines connect recorded observations. Play elsewhere may affect ratings between observations.</p></main>
 <script>
-const days=[1,2,3,5,6,7,8,11,12,14].map(n=>'Wk '+n);
-const offsets=[0,7,14,28,35,42,49,70,77,91];
-const players=[
-['Keith','#146854',[null,null,null,370,382,380,392,406,406,417]],
-['Randy','#a83427',[null,null,541,537,null,539,539,540,550,536]],
-['Irvin','#2856a8',[null,null,null,457,469,479,471,481,null,466]],
-['Rich','#753ba0',[442,454,null,null,null,null,462,null,458,447]],
-['Danny','#936000',[null,443,451,446,443,null,438,null,433,null]],
-['Zach','#bd3474',[398,390,null,382,null,374,366,null,367,356]],
-['Michael','#087d98',[null,499,483,489,481,462,474,462,462,null]],
-['Ryan','#555c24',[null,421,428,421,410,400,null,387,387,null]]
-];
+const days=["MD 1", "MD 2", "MD 3", "MD 5", "MD 6", "MD 7", "MD 8", "MD 10", "MD 11", "MD 12", "MD 13"];
+const offsets=[0.0, 7.583333333333333, 15.166666666666666, 30.333333333333332, 37.916666666666664, 45.5, 53.083333333333336, 68.25, 75.83333333333333, 83.41666666666667, 91.0];
+const players=[["Danny M.", "#146854", [null, 448, 443, 451, 446, null, 443, null, 438, null, null]], ["Irvin G.", "#a83427", [null, null, null, 450, 457, 469, 479, 471, null, 481, 466]], ["Keith B.", "#2856a8", [380, 396, 404, 369, 370, 373, 385, 404, 406, 429, 418]], ["Michael R.", "#753ba0", [500, 499, 484, 490, 494, 475, 462, 474, 465, null, 432]], ["Randy F.", "#936000", [519, 503, 529, 529, null, 538, 539, 540, 542, 554, 536]], ["Rich H.", "#bd3474", [422, 442, null, null, null, null, 454, null, 462, 458, 447]], ["Ryan S.", "#087d98", [null, 411, 421, 428, 421, 410, null, 400, 387, null, 387]], ["Zach M.", "#555c24", [400, 398, null, 390, null, 382, 374, null, 366, 367, 356]]];
 const chart=document.querySelector('#chart'),legend=document.querySelector('#legend'),detail=document.querySelector('#detail');
 const x=i=>62+offsets[i]*8.35,y=v=>350-(v-350)*1.55;
 function svg(tag,attrs,text,parent=chart){
